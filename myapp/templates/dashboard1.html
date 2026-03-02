@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body{
+            background:#0b0f19;
+            color:white;
+            font-family:Arial;
+            margin:0;
+            padding:20px;
+        }
+
+        .grid{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:20px;
+        }
+
+        .card{
+            background:#141a2b;
+            padding:20px;
+            border-radius:12px;
+            box-shadow:0 0 10px #000;
+        }
+
+        canvas{
+            height:250px !important;
+        }
+
+        .big-value{
+            font-size:90px;
+            font-weight:bold;
+            text-align:center;
+        }
+
+        .temp{ color:#5ee27a; }
+        .hum{ color:#f7d23e; }
+
+        h2{
+            margin-top:0;
+            color:#aaa;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🌐 ESP32 Monitoring Dashboard</h1>
+
+<div class="grid">
+
+    <div class="card">
+        <h2>Temperature</h2>
+        <canvas id="tempChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Humidity</h2>
+        <canvas id="humChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Average Temperature</h2>
+        <div class="big-value temp" id="avgTemp">--</div>
+    </div>
+
+    <div class="card">
+        <h2>Average Humidity</h2>
+        <div class="big-value hum" id="avgHum">--</div>
+    </div>
+
+</div>
+
+<script>
+
+// ---------- CHART CONFIG ----------
+const darkGrid = {
+    color:"rgba(255,255,255,0.1)"
+};
+
+const tempChart = new Chart(document.getElementById("tempChart"),{
+    type:"line",
+    data:{labels:[],datasets:[{
+        label:"Temperature °C",
+        data:[],
+        borderColor:"#5ee27a",
+        backgroundColor:"rgba(94,226,122,0.2)",
+        fill:true,
+        tension:0.3
+    }]},
+    options:{
+        scales:{
+            x:{grid:darkGrid},
+            y:{grid:darkGrid}
+        }
+    }
+});
+
+const humChart = new Chart(document.getElementById("humChart"),{
+    type:"line",
+    data:{labels:[],datasets:[{
+        label:"Humidity %",
+        data:[],
+        borderColor:"#ff4d6d",
+        backgroundColor:"rgba(255,77,109,0.2)",
+        fill:true,
+        tension:0.3
+    }]},
+    options:{
+        scales:{
+            x:{grid:darkGrid},
+            y:{grid:darkGrid}
+        }
+    }
+});
+
+
+// ---------- LOAD DATA ----------
+function loadData(){
+
+    fetch("/api/chart/")
+    .then(r=>r.json())
+    .then(data=>{
+
+        let labels=[];
+        let temps=[];
+        let hums=[];
+
+        data.forEach(d=>{
+            labels.push(d.time);
+            temps.push(d.temperature);
+            hums.push(d.humidity);
+        });
+
+        tempChart.data.labels=labels;
+        tempChart.data.datasets[0].data=temps;
+
+        humChart.data.labels=labels;
+        humChart.data.datasets[0].data=hums;
+
+        tempChart.update();
+        humChart.update();
+
+        // ---------- AVERAGE ----------
+        if(temps.length>0){
+
+            let avgT = temps.reduce((a,b)=>a+b)/temps.length;
+            let avgH = hums.reduce((a,b)=>a+b)/hums.length;
+
+            document.getElementById("avgTemp").innerHTML = avgT.toFixed(1);
+            document.getElementById("avgHum").innerHTML = avgH.toFixed(1);
+        }
+
+    });
+}
+
+// live update
+setInterval(loadData,3000);
+
+</script>
+
+</body>
+</html>

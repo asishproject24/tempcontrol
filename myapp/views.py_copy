@@ -1,0 +1,49 @@
+import json
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.shortcuts import render
+from datetime import datetime
+
+
+
+# Chart data list
+chart_data = []
+
+latest_data = {"temperature": None, "humidity": None}
+
+@csrf_exempt
+def sensor_api(request):
+    global latest_data, chart_data
+
+    if request.method == "POST":
+        data = json.loads(request.body.decode("utf-8"))
+
+        temp = data["temperature"]
+        hum = data["humidity"]
+
+        latest_data["temperature"] = temp
+        latest_data["humidity"] = hum
+
+        # chart history store
+        chart_data.append({
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "temperature": temp,
+            "humidity": hum
+        })
+
+        # limit 20 data
+        if len(chart_data) > 20:
+            chart_data.pop(0)
+
+        return JsonResponse({"status": "ok"})
+
+    return JsonResponse({"error": "POST only"})
+
+
+def dashboard(request):
+    return render(request, "dashboard.html")
+
+
+def chart_api(request):
+    return JsonResponse(chart_data, safe=False)
+
